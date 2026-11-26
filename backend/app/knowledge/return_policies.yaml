@@ -1,0 +1,21 @@
+# Return windows in days, counted from the DELIVERY date.
+# Used only when the email itself doesn't say "eligible for return until <date>".
+# Results are labelled "knowledge_base" (estimated).
+#
+# !! SEED VALUES - marketplaces change these often and per seller. Verify before launch. !!
+policies:
+  amazon_in:
+    default: 10
+    by_category: { apparel: 30, phone: 7, laptop: 7, consumable: 0 }
+  flipkart:
+    default: 7
+    by_category: { apparel: 10, consumable: 0 }
+  croma:
+    default: 7
+    by_category: {}
+  apple_in:
+    default: 14
+    by_category: {}
+  default:
+    default: 7
+    by_category: { consumable: 0 }

@@ -1,0 +1,34 @@
+# Fallback warranty terms used ONLY when the bill / warranty card does not state one.
+# Results from this file are labelled "knowledge_base" and shown to the user as
+# "typical warranty - confirm", never as fact.
+#
+# !! SEED VALUES - verify against brand policies before launch and keep updated. !!
+#
+# Lookup order: brand+category override  ->  category default  ->  AI estimate.
+# `components` lets one product carry several warranties (e.g. AC compressor).
+
+categories:
+  phone:            { components: [{ name: standard, months: 12 }] }
+  laptop:           { components: [{ name: standard, months: 12 }] }
+  tablet:           { components: [{ name: standard, months: 12 }] }
+  tv:               { components: [{ name: standard, months: 12 }] }
+  refrigerator:     { components: [{ name: standard, months: 12 }, { name: compressor, months: 120 }] }
+  washing_machine:  { components: [{ name: standard, months: 24 }, { name: motor, months: 120 }] }
+  air_conditioner:  { components: [{ name: standard, months: 12 }, { name: compressor, months: 60 }] }
+  small_appliance:  { components: [{ name: standard, months: 12 }] }
+  audio:            { components: [{ name: standard, months: 12 }] }
+  wearable:         { components: [{ name: standard, months: 12 }] }
+  camera:           { components: [{ name: standard, months: 12 }] }
+  computer_accessory: { components: [{ name: standard, months: 12 }] }
+  phone_accessory:  { components: [{ name: standard, months: 6 }] }
+  furniture:        { components: [{ name: standard, months: 12 }] }
+  # No warranty tracking for these; only the return window matters.
+  apparel:          { components: [] }
+  consumable:       { components: [] }
+
+# Brand-specific overrides (lower-cased brand -> category -> components)
+brands:
+  lg:
+    washing_machine: { components: [{ name: standard, months: 24 }, { name: motor, months: 120 }] }
+  samsung:
+    refrigerator: { components: [{ name: standard, months: 12 }, { name: compressor, months: 240 }] }

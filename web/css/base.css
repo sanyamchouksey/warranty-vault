@@ -1,0 +1,251 @@
+/* sort.money base stylesheet — Montserrat edition.
+   Taken from sort-money-plan-karwa.html (Montserrat). Paste into a <style> tag, unchanged.
+   Load the font in <head>:
+   <link rel="preconnect" href="https://fonts.googleapis.com">
+   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+*/
+
+/* ---------- 1. Tokens ---------- */
+:root{
+  --font:'Montserrat',system-ui,-apple-system,'Segoe UI',sans-serif;
+  /* ink and surfaces */
+  --ink:#1b2a35;          /* all body text and figures */
+  --muted:#6a6477;        /* labels, notes, secondary text */
+  --paper:#fff;           /* page and card background: always white */
+  --line:#e7e0ed;         /* dividers, nav button borders */
+  --edge:#ebe5f0;         /* quiet card borders (stat boxes, lines) */
+  --row-line:#f1ebf6;     /* hairline between list rows */
+  --track:#ede6f4;        /* empty part of bars and progress tracks */
+  /* brand */
+  --purple:#8629ec;       /* brand, primary button, active nav, chart lines */
+  --purple-hover:#7a1fe0;
+  --purple-deep:#6417bd;  /* hard bottom edge under purple buttons */
+  --hover:#f4ecff;        /* hover fill for anything clickable */
+  --selected:#f1e7ff;     /* ticked checkbox row */
+  --lilac:#f0e5ff;
+  /* controls: everything the client can click or type into */
+  --ctl-bg:#f7f2ff;       /* input fill (lilac box) */
+  --ctl-line:#b594ea;     /* control border */
+  --ctl-edge:#d9c5f5;     /* control hard bottom edge */
+  /* meaning colours, from the logo. Fill = exact logo colour; ink = readable text shade */
+  --green:#00e29a;  --green-ink:#009467;  --green-tint:#e3fcf3;  --green-border:#8ef0cc;  /* better / positive / done */
+  --pink:#ff2782;   --pink-ink:#e8006f;   --pink-tint:#fff0f6;   --pink-border:#ffb3d2;   /* worse / negative / short */
+  --amber:#ff9e1b;  --amber-ink:#b86800;  --amber-tint:#fff4e3;  --amber-border:#ffd08f;  /* neutral / in progress / waiting */
+  /* secondary purples for splits and mixes (never meaning) */
+  --purple-2:#b98af5; --purple-3:#ddc9fa; --purple-4:#cfc6da;
+}
+
+/* ---------- 2. Base ---------- */
+*,*::before,*::after{box-sizing:border-box;border-radius:0!important}   /* square corners everywhere, no exceptions */
+html,body{margin:0}
+body{font:400 15px/1.5 var(--font);color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button,a,input,select,textarea{outline-offset:3px}
+h1,h2,h3,p{margin-top:0}
+h1{font:600 clamp(26px,2.6vw,34px)/1.1 var(--font);letter-spacing:-.5px;margin-bottom:8px}
+h2{font:600 24px/1.2 var(--font);letter-spacing:-.3px;margin-bottom:8px}
+h3{font-size:16px;font-weight:600;line-height:1.35;margin-bottom:8px}
+a{color:var(--purple)}
+[hidden]{display:none!important}
+.note{font-size:12px;line-height:1.6;color:var(--muted);margin:0 0 12px}
+.sub{color:var(--muted);font-size:14px;max-width:670px;margin:0 0 14px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.positive{color:var(--green-ink)} .negative{color:var(--pink-ink)} .neutral{color:var(--amber-ink)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:18px}
+.inlineactions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.grid{display:grid;gap:18px}.grid.two{grid-template-columns:1fr 1fr}.grid.three{grid-template-columns:repeat(3,1fr)}.grid.four{grid-template-columns:repeat(4,1fr)}
+
+/* ---------- 3. Page shell: fixed sidebar + main column ---------- */
+aside{position:fixed;inset:0 auto 0 0;width:238px;padding:34px 22px;background:#fff;border-right:1px solid #eee6f6;display:flex;flex-direction:column;z-index:10}
+.brand{display:block;margin:-16px -9px 18px}
+.brand img{width:100%;height:auto;display:block}
+nav{display:grid;gap:7px}
+nav button{display:flex;align-items:center;gap:10px;padding:11px 13px;font-size:14px;text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:0 2px 0 var(--line);cursor:pointer}
+nav button:hover:not(.active){background:var(--hover);border-color:var(--ctl-line)}
+nav button.active{background:var(--purple);border-color:var(--purple);color:#fff;box-shadow:0 2px 0 var(--purple-deep)}
+nav button .stepno{display:inline-grid;place-items:center;width:20px;height:20px;font-size:11px;font-weight:600;border:1px solid currentColor;opacity:.75;flex:0 0 auto}
+.sidebottom{margin-top:auto;font-size:12px;color:var(--muted);padding:15px 12px}
+.sidebottom strong{display:block;color:var(--ink);margin-bottom:5px}
+main{margin-left:238px;padding:24px 46px 60px;max-width:1650px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:26px;font-size:12px;color:var(--muted)}
+.topbar select{background:#fff;font-size:12px;font-weight:600;padding:7px 30px 7px 11px}
+.mobile-logo{display:none}
+.intro{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:16px}
+.intro .sub{margin-bottom:14px}
+.footer-note{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-top:35px;padding-top:20px;border-top:1px solid var(--line);font-size:10px;color:var(--muted)}
+
+/* ---------- 4. Buttons and controls ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;background:var(--purple);color:#fff;font-size:12px;font-weight:600;line-height:1.3;text-decoration:none;border:1px solid var(--purple);box-shadow:0 2px 0 var(--purple-deep);cursor:pointer;transition:transform .05s,background .12s;white-space:nowrap}
+.btn:hover{background:var(--purple-hover)}
+.btn:active{transform:translateY(2px);box-shadow:none}
+.btn.light{background:#fff;color:#38264d;border-color:var(--ctl-line);box-shadow:0 2px 0 var(--ctl-edge)}
+.btn.light:hover{background:var(--hover)}
+.btn.sm{padding:6px 11px;font-size:11px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+input[type=text],input[type=number],input[type=date],input[type=month],input:not([type]),select,textarea{background:var(--ctl-bg);color:var(--ink);border:1px solid var(--ctl-line);box-shadow:0 2px 0 var(--ctl-edge);padding:9px 10px}
+input:hover:not([type=checkbox]):not([type=range]),select:hover,textarea:hover{background:#fff}
+input:focus,select:focus,textarea:focus{border-color:var(--purple);background:#fff}
+input::placeholder{color:#8a8396}
+select{appearance:none;cursor:pointer;font-weight:500;padding-right:28px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238629ec'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center}
+input[type=range]{width:100%;accent-color:var(--purple);margin:18px 0 6px;cursor:pointer}
+.checkline{display:flex;align-items:flex-start;gap:10px;font-size:13px;margin:8px 0;padding:10px 12px;background:#fff;border:1px solid var(--ctl-line);box-shadow:0 2px 0 var(--ctl-edge);cursor:pointer}
+.checkline:hover{background:var(--hover)}
+.checkline:has(input:checked){background:var(--selected);border-color:var(--purple)}
+.x{width:28px;height:28px;padding:0;border:1px solid var(--ctl-line);background:#fff;box-shadow:0 2px 0 var(--ctl-edge);color:var(--pink-ink);font-size:16px;line-height:1;cursor:pointer}
+.x:hover{background:var(--pink-tint)}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:7px}
+.field input,.field select{width:100%}
+.field small{display:block;font-size:10px;color:var(--muted);margin-top:6px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+
+/* ---------- 5. Stat strip (one row of key numbers under the page title) ---------- */
+.planstats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.planstats.five{grid-template-columns:repeat(5,1fr)}
+.planstats>div{background:#fff;border:1px solid #e9e0f0;border-top:3px solid #ddd5e6;padding:7px 12px}
+.planstats span{display:block;font-size:11px;color:var(--muted)}
+.planstats b{font-size:16px;font-weight:500;font-variant-numeric:tabular-nums}
+.planstats b small{font-size:11px;font-weight:400;color:var(--muted)}
+
+/* ---------- 6. Fold: the collapsible section every topic lives in ---------- */
+.fold{background:#fff;border:1px solid var(--ctl-line);box-shadow:0 2px 0 var(--ctl-edge);margin-top:10px}
+.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 16px;font-size:14px;font-weight:600}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary:hover{background:var(--hover)}
+.fold>summary small{font-weight:400;color:var(--muted);font-size:12px;margin-left:8px}
+.fold>summary .amt{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fold>summary .amt small{margin-left:2px}
+.fold>summary .pill{margin:0 0 0 auto}
+.fold>summary::after{content:'';width:10px;height:6px;flex:0 0 auto;background:var(--purple);clip-path:polygon(0 0,100% 0,50% 100%);transition:transform .15s}
+.fold[open]>summary::after{transform:rotate(180deg)}
+.fold[open]>summary{border-bottom:1px solid var(--line)}
+.foldbody{padding:4px 16px 12px}
+.foldfoot{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:8px;font-size:12px;color:var(--muted)}
+.foldfoot .btn{flex:0 0 auto}
+
+/* ---------- 7. List rows: THE standard layout for any list of items or label/value pairs ---------- */
+.lrows{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;margin-top:4px}   /* two columns once a list has 6+ rows */
+.lrows.one{grid-template-columns:1fr}
+.lrow{display:grid;grid-template-columns:var(--cols);gap:8px;align-items:center;padding:3px 0;border-bottom:1px solid var(--row-line);font-size:13px;min-height:35px}
+.lrow.h{font-size:11px;color:var(--muted);padding:6px 0 4px;min-height:0}
+.lrow.h .r{text-align:right}
+.lrow .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow .nm small{display:block;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lrow input,.lrow select{width:100%;min-width:0;height:28px;padding:4px 8px;font-size:12.5px}
+.lrow input{text-align:right}
+.lrow input[type=text],.lrow input[type=month],.lrow input[type=date]{text-align:left}
+.lrow select{padding-right:24px;background-position:right 8px center}
+.lrow .v{text-align:right;font-variant-numeric:tabular-nums;padding-right:9px}
+.lrow .v small{display:block;font-size:11px;color:var(--muted);font-weight:400}
+.lrow .m{color:var(--muted);font-size:11.5px}
+
+/* ---------- 8. Status pills (words, never scores) ---------- */
+.pill{display:inline-flex;font-size:10px;font-weight:600;line-height:1.5;padding:4px 9px;white-space:nowrap;background:#fff;border:1px solid #ddd6e4;color:var(--muted)}
+.pill.good{background:var(--green-tint);border-color:var(--green-border);color:var(--green-ink)}
+.pill.warn{background:var(--amber-tint);border-color:var(--amber-border);color:var(--amber-ink)}
+.pill.bad{background:var(--pink-tint);border-color:var(--pink-border);color:var(--pink-ink)}
+
+/* ---------- 9. Highlight lines and notices ---------- */
+.reqline,.leftline{display:grid;grid-template-columns:auto auto 1fr;align-items:baseline;gap:6px 14px;padding:12px 14px;border:1px solid var(--edge);border-left:3px solid var(--purple);margin:4px 0 16px}
+.reqline b,.leftline b{font-size:20px;font-weight:500;font-variant-numeric:tabular-nums}
+.leftline{border-left-color:var(--amber)} .leftline.ok{border-left-color:var(--green)} .leftline.bad{border-left-color:var(--pink)}
+.nextstep{margin-top:12px;padding:9px 12px;background:#fff;border:1px solid var(--edge);border-left:3px solid var(--purple);font-size:13px}
+.nextstep .note{display:block;margin:0}
+.notice{padding:16px 20px;background:#fff8ee;border:1px solid #ffe2b8;border-left:4px solid var(--amber);margin:20px 0;font-size:13px}
+.notice strong{display:block;margin-bottom:3px}
+.notice.bad{background:#fff3f8;border-color:#ffd1e5;border-left-color:var(--pink)}
+.scenariobar{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:14px 18px;margin:12px 0 18px;background:#fff;border:1px solid var(--edge);border-left:3px solid var(--amber);font-size:12px}
+
+/* ---------- 10. Dashboard: collapsible sections holding tiles ---------- */
+.dgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:stretch}
+.dsec{grid-column:span 2;background:#fff;border:1px solid var(--ctl-line);box-shadow:0 2px 0 var(--ctl-edge)}
+.dsec.full{grid-column:1/-1}.dsec.s3{grid-column:span 3}.dsec.s1{grid-column:span 1}
+.dsec:not([open]){align-self:start}
+.dsec[open]{display:flex;flex-direction:column}
+.dsec[open]::details-content{flex:1;display:flex;flex-direction:column}
+.dsec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:11px 16px}
+.dsec>summary::-webkit-details-marker{display:none}
+.dsec>summary:hover{background:var(--hover)}
+.dsec>summary h2{margin:0;font-size:17px;font-weight:600;white-space:nowrap}
+.dsec>summary .dright{margin-left:auto;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dsec>summary .dright small{font-size:11px;color:var(--muted)}
+.dsec>summary::after{content:'';width:10px;height:6px;flex:0 0 auto;background:var(--purple);clip-path:polygon(0 0,100% 0,50% 100%);transition:transform .15s}
+.dsec[open]>summary::after{transform:rotate(180deg)}
+.dsec[open]>summary{border-bottom:1px solid var(--line)}
+.dbody{padding:12px;flex:1;display:flex;flex-direction:column}
+.dbox{border:1px solid #ece4f3;padding:12px 14px;display:flex;flex-direction:column;background:#fff;min-width:0}
+.dbox h3{margin:0;font-size:14px;font-weight:600}
+.dbox .dtop{align-items:center;gap:8px}
+.dbox .dtop .pill{margin:0}
+.dbig{font-size:24px;font-weight:500;font-variant-numeric:tabular-nums;margin:6px 0 8px;line-height:1.15}
+.dbig small{font-size:12px;font-weight:400;color:var(--muted)}
+.sline{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:5px 0;border-top:1px solid var(--row-line)}
+.sline span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sline strong{font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dfoot{margin-top:auto;padding-top:10px;display:flex;justify-content:flex-end}
+.dmini{display:flex;flex-direction:column;gap:4px;text-align:left;font:inherit;padding:9px 12px;background:#fff;border:1px solid var(--ctl-line);box-shadow:0 2px 0 var(--ctl-edge);cursor:pointer}
+.dmini:hover{background:var(--hover)}
+.prog,.split,.mixbar,.fundbar{display:flex;height:8px;background:var(--track);margin:2px 0 8px}
+.prog i,.split i,.mixbar i,.fundbar i{display:block;height:100%}
+.add-tile{border:1px dashed var(--ctl-line);background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:150px;color:var(--purple);font:inherit;cursor:pointer}
+.add-tile:hover{background:var(--hover)}
+
+/* ---------- 11. Tables (only for real grids: year-by-year, comparisons) ---------- */
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{font-size:11px;font-weight:500;color:var(--muted);text-align:left;padding:11px 10px;border-bottom:1px solid var(--line)}
+td{padding:11px 10px;border-bottom:1px solid #efe9f4;vertical-align:middle}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+
+/* ---------- 12. Sliders, charts, legends ---------- */
+.sliders{display:grid;grid-template-columns:repeat(4,1fr);gap:24px}
+.rangefield label{display:flex;justify-content:space-between;gap:12px;font-size:12px}
+.rangefield output{font-weight:700;color:var(--purple)}
+.simstats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0 4px}
+.simstats>div{border:1px solid var(--edge);padding:8px 12px}
+.simstats span{display:block;font-size:11px;color:var(--muted)}
+.simstats b{font-size:18px;font-weight:500;font-variant-numeric:tabular-nums}
+.chart{width:100%;height:auto;display:block;overflow:visible}
+.chart text{font:11px var(--font);fill:var(--muted)}
+.legend{display:flex;gap:22px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:21px;height:3px;vertical-align:middle;background:var(--purple);margin-right:7px}
+
+/* ---------- 13. Tabs (sub-pages inside one view) ---------- */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.tabs button{border:1px solid var(--ctl-line);background:#fff;padding:8px 13px;font-size:12px;font-weight:500;box-shadow:0 2px 0 var(--ctl-edge);cursor:pointer}
+.tabs button:hover{background:var(--hover)}
+.tabs .selected,.tabs .selected:hover{background:var(--ink);color:#fff;border-color:var(--ink);box-shadow:0 2px 0 #000}
+
+/* ---------- 14. Modal and toast ---------- */
+.modalback{position:fixed;inset:0;background:rgba(31,41,40,.4);backdrop-filter:blur(3px);z-index:30;display:grid;place-items:center;padding:20px}
+.modal{background:#fff;width:min(660px,100%);max-height:90vh;overflow:auto;border:1px solid var(--ink);box-shadow:0 24px 100px rgba(21,32,25,.2)}
+.modal header{padding:24px 28px 16px;position:sticky;top:0;background:#fff;z-index:1;border-bottom:1px solid var(--line)}
+.modal h2{font-size:26px}
+.modal .body{padding:24px 28px}
+.modal footer{padding:16px 28px;display:flex;justify-content:flex-end;align-items:center;gap:10px;border-top:1px solid var(--line);background:#fff;position:sticky;bottom:0}
+.modal footer .form-error{margin:0 auto 0 0;font-size:12px;color:var(--pink-ink)}
+.close{font-size:22px;line-height:1;padding:2px 10px;border:1px solid var(--ctl-line);background:#fff;box-shadow:0 2px 0 var(--ctl-edge);cursor:pointer}
+.close:hover{background:var(--hover)}
+.toast{position:fixed;bottom:25px;left:calc(50% + 119px);transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 22px;z-index:50;font-size:13px}
+
+/* ---------- 15. Responsive ---------- */
+@media(min-width:1550px){main{padding-left:65px;padding-right:65px}}
+@media(max-width:1180px){.planstats.five{grid-template-columns:repeat(3,1fr)}.dgrid{grid-template-columns:1fr 1fr}.dsec,.dsec.s3,.dsec.s1{grid-column:1/-1}}
+@media(max-width:1100px){aside{width:195px;padding:30px 14px}main{margin-left:195px;padding:22px}.sliders{grid-template-columns:1fr 1fr}.grid.four{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:800px){aside{width:170px}main{margin-left:170px;padding:20px}.grid.two,.grid.three{grid-template-columns:1fr}.lrows{grid-template-columns:1fr}.intro{display:block}.planstats{grid-template-columns:1fr 1fr}.sliders{grid-template-columns:1fr}.simstats{grid-template-columns:1fr 1fr}.reqline,.leftline{grid-template-columns:1fr}}
+@media(max-width:600px){
+  aside{inset:auto 0 0;width:100%;height:69px;padding:4px 5px;border-right:0;border-top:1px solid var(--line)}
+  .brand,.sidebottom,nav button .stepno{display:none}
+  nav{display:flex;justify-content:space-around;gap:2px}
+  nav button{flex-direction:column;gap:2px;padding:8px 4px;font-size:9px;min-width:0;justify-content:center;text-align:center;box-shadow:none}
+  main{margin-left:0;padding:18px 18px 95px}
+  .mobile-logo{display:block;width:112px}
+  .topbar{margin-bottom:22px;padding-bottom:8px}
+  .grid.four,.dgrid,.formgrid{grid-template-columns:1fr}
+  .planstats.five{grid-template-columns:1fr 1fr}
+  .lrow{font-size:12px}
+  .notice,.scenariobar,.footer-note{display:block}
+  .modalback{padding:8px}.modal .body{padding:20px}.modal header,.modal footer{padding:16px 20px}
+  .toast{left:50%;bottom:82px;max-width:90%}
+}
+@media print{aside,.topbar select,.btn,.tabs{display:none!important}main{margin:0;padding:0}}

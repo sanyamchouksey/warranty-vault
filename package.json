@@ -1,0 +1,9 @@
+{
+  "name": "warranty-vault",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test web/tests/*.test.js",
+    "start": "node scripts/serve.mjs 5173"
+  }
+}

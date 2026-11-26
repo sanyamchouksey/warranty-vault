@@ -1,0 +1,60 @@
+# Sender domains we trust as purchase sources. Used by the prefilter (step 3)
+# BEFORE any AI call, so promo mail never costs tokens.
+# `return_policy` keys into return_policies.yaml.
+merchants:
+  - name: Amazon
+    domains: [amazon.in, amazon.com, amazon.co.uk]
+    return_policy: amazon_in
+  - name: Flipkart
+    domains: [flipkart.com, nct.flipkart.com]
+    return_policy: flipkart
+  - name: Croma
+    domains: [croma.com]
+    return_policy: croma
+  - name: Reliance Digital
+    domains: [reliancedigital.in]
+    return_policy: default
+  - name: Apple
+    domains: [apple.com, email.apple.com]
+    return_policy: apple_in
+  - name: Samsung
+    domains: [samsung.com]
+    return_policy: default
+  - name: Vijay Sales
+    domains: [vijaysales.com]
+    return_policy: default
+  - name: Tata CLiQ
+    domains: [tatacliq.com]
+    return_policy: default
+  - name: Myntra
+    domains: [myntra.com]
+    return_policy: default
+  - name: JioMart
+    domains: [jiomart.com]
+    return_policy: default
+
+# Subject/body phrases that suggest a real transaction (not marketing).
+transaction_keywords:
+  - "order confirmed"
+  - "order placed"
+  - "your order"
+  - "has been shipped"
+  - "out for delivery"
+  - "delivered"
+  - "tax invoice"
+  - "invoice"
+  - "receipt"
+  - "warranty"
+  - "order id"
+  - "order #"
+  - "refund"
+  - "return"
+
+# Phrases that strongly suggest marketing.
+promo_keywords:
+  - "% off"
+  - "sale is live"
+  - "deal of the day"
+  - "limited time offer"
+  - "recommended for you"
+  - "unsubscribe from promotional"

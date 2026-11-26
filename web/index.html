@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Warranty Vault</title>
+<meta name="description" content="Finds your purchase bills in Gmail, keeps them in one list, and reminds you before warranties and return windows run out.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/app.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%238629ec'/%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' stroke='%23fff' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+<script src="config.js"></script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<aside>
+  <div class="brand wordmark"><span class="mark" aria-hidden="true"></span>Warranty Vault</div>
+  <nav aria-label="Sections">
+    <button data-go="overview">Overview</button>
+    <button data-go="find"><span class="stepno">1</span>Find bills</button>
+    <button data-go="confirm"><span class="stepno">2</span>Confirm<span class="navcount" id="nav-confirm-count"></span></button>
+    <button data-go="products"><span class="stepno">3</span>My products</button>
+    <button data-go="settings">Reminders</button>
+  </nav>
+  <div class="sidebottom"><strong>Stays on this device</strong>Your bills and dates are kept in this browser only. Nothing is sent to a server.</div>
+</aside>
+<main>
+  <div class="topbar"><span class="mobile-logo wordmark"><span class="mark" aria-hidden="true"></span>Warranty Vault</span><span id="topbar-status">Not connected to Gmail</span></div>
+  <div id="view" aria-live="polite"></div>
+  <div class="footer-note"><span>Warranty dates are worked out from your bills. Check them against the warranty card before you rely on them.</span></div>
+</main>
+<div id="modal-root"></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<noscript><p style="padding:24px">Warranty Vault needs JavaScript turned on.</p></noscript>
+</body>
+</html>

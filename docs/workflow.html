@@ -1,0 +1,287 @@
+<title>Warranty Vault Workflow</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: single reading column, wide bands for the pipeline and the worked example; receipt-paper motifs (dashed tear lines, mono figures) */
+:root {
+  --bg: #f3f5f7;
+  --paper: #ffffff;
+  --ink: #16202b;
+  --muted: #5b6876;
+  --line: #d5dce3;
+  --accent: #1d5bd8;
+  --accent-soft: #e4ecfc;
+  --ai: #7a3fd0;
+  --ai-soft: #efe6fb;
+  --free: #1f7a4d;
+  --free-soft: #e2f3ea;
+  --warn: #b25e00;
+  --warn-soft: #fbeedb;
+  --display: "Bricolage Grotesque", "Inter", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1419; --paper: #171e26; --ink: #e6ebf0; --muted: #98a5b3; --line: #2b3540;
+  --accent: #7aa5ff; --accent-soft: #1b2a45; --ai: #b99af0; --ai-soft: #2a2140;
+  --free: #5cc994; --free-soft: #15301f; --warn: #f0a651; --warn-soft: #36270f; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f1419; --paper: #171e26; --ink: #e6ebf0; --muted: #98a5b3; --line: #2b3540;
+  --accent: #7aa5ff; --accent-soft: #1b2a45; --ai: #b99af0; --ai-soft: #2a2140;
+  --free: #5cc994; --free-soft: #15301f; --warn: #f0a651; --warn-soft: #36270f; color-scheme: dark }
+
+body { background: var(--bg); color: var(--ink); font: 15px/1.6 var(--body); }
+.wrap { max-width: 980px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 72px; display: grid; gap: 56px; }
+.prose { max-width: 68ch; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2rem, 4.5vw, 2.9rem); letter-spacing: -0.02em; }
+h2 { font-size: 1.6rem; letter-spacing: -0.01em; }
+h3 { font-size: 1.05rem; }
+p { margin: 0; }
+.eyebrow { font: 500 12px/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+section { display: grid; gap: 20px; }
+.lede { font-size: 1.1rem; color: var(--muted); }
+code, .mono { font-family: var(--mono); font-size: 0.86em; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* header */
+header { display: grid; gap: 16px; }
+.answer { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px; display: grid; gap: 10px; }
+.answer strong { color: var(--accent); }
+
+/* legend chips */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font: 500 11px/1 var(--mono); padding: 5px 8px; border-radius: 99px; letter-spacing: 0.04em; white-space: nowrap; }
+.chip.free { background: var(--free-soft); color: var(--free); }
+.chip.ai { background: var(--ai-soft); color: var(--ai); }
+.chip.code { background: var(--accent-soft); color: var(--accent); }
+.chip.user { background: var(--warn-soft); color: var(--warn); }
+
+/* pipeline */
+.pipe { display: grid; gap: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.step { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 16px 20px; border-top: 1px dashed var(--line); }
+.step:first-child { border-top: 0; }
+.step .n { font: 600 13px/1 var(--mono); color: var(--muted); padding-top: 4px; }
+.step .body { display: grid; gap: 4px; min-width: 0; }
+.step .body p { color: var(--muted); font-size: 14px; }
+.step.is-ai { background: linear-gradient(90deg, var(--ai-soft), transparent 60%); }
+.step .file { font: 400 12px/1.4 var(--mono); color: var(--muted); }
+@media (max-width: 560px) { .step { grid-template-columns: 30px minmax(0, 1fr); } .step .chip { grid-column: 2; justify-self: start; } }
+
+/* two-column rules */
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.panel { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 14px; align-content: start; }
+ol.cascade { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; counter-reset: c; }
+ol.cascade li { counter-increment: c; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: start; }
+ol.cascade li::before { content: counter(c); font: 600 12px/26px var(--mono); text-align: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
+ol.cascade b { display: block; font-weight: 600; }
+ol.cascade span { color: var(--muted); font-size: 14px; }
+
+/* worked example */
+.example { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 22px; display: grid; gap: 22px; }
+.emails { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.email { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: grid; gap: 6px; font-size: 13px; }
+.email .from { font: 400 11px/1.3 var(--mono); color: var(--muted); }
+.email .subj { font-weight: 600; }
+.email .gives { font: 500 12px/1.3 var(--mono); color: var(--accent); }
+.arrow { text-align: center; color: var(--muted); font: 500 12px var(--mono); letter-spacing: 0.06em; }
+.result { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.result div { padding: 12px 14px; border-right: 1px dashed var(--line); display: grid; gap: 4px; }
+.result div:last-child { border-right: 0; }
+.result .k { font: 500 11px/1 var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.result .v { font: 600 1.05rem/1.3 var(--body); font-variant-numeric: tabular-nums; }
+.result .s { font-size: 12px; color: var(--muted); }
+
+/* timeline */
+.tl-scroll { overflow-x: auto; }
+.tl { position: relative; min-width: 640px; height: 120px; margin: 0 8px; }
+.tl .bar { position: absolute; left: 0; right: 0; top: 54px; height: 6px; border-radius: 3px; background: var(--accent-soft); }
+.tl .cover { position: absolute; top: 54px; height: 6px; border-radius: 3px; background: var(--accent); }
+.tl .ret { position: absolute; top: 54px; height: 6px; border-radius: 3px; background: var(--warn); }
+.tl .mk { position: absolute; top: 0; transform: translateX(-50%); display: grid; justify-items: center; gap: 4px; font-size: 11px; text-align: center; width: 110px; }
+.tl .mk.below { top: 66px; }
+.tl .mk .d { font: 500 11px/1 var(--mono); color: var(--muted); }
+.tl .mk .t { font-weight: 600; line-height: 1.2; }
+.tl .tick { position: absolute; top: 46px; width: 2px; height: 22px; background: var(--ink); transform: translateX(-1px); }
+.tl .tick.bell { background: var(--warn); }
+
+/* schema + tree */
+pre { margin: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; overflow-x: auto; font: 400 12.5px/1.55 var(--mono); color: var(--ink); }
+pre .c { color: var(--muted); }
+pre .k { color: var(--accent); }
+pre .a { color: var(--ai); }
+
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.tbl { overflow-x: auto; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 500 11px/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+ul.notes { margin: 0; padding-left: 1.1em; display: grid; gap: 8px; }
+ul.notes li::marker { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Warranty Vault · extraction design</span>
+    <h1>From inbox to “warranty ends in 30 days”</h1>
+    <p class="lede prose">How the app finds every purchase in a user's email, works out what was bought and when, decides the warranty, and sends reminders before warranties and return windows run out.</p>
+    <div class="answer prose">
+      <p><strong>The short version.</strong> Don't send the whole inbox to AI. Use cheap rules to find candidate emails, make <strong>one Claude call per email</strong> that both classifies it and extracts the order, items and dates into a fixed schema, then let ordinary code merge the 3–5 emails of each order and apply warranty rules.</p>
+      <p>AI reads documents. Code decides dates. Every warranty value carries a label saying where it came from: the bill, your knowledge base, or an AI estimate the user should confirm.</p>
+    </div>
+  </header>
+
+  <section>
+    <span class="eyebrow">The pipeline</span>
+    <h2>Nine steps, two of them AI</h2>
+    <div class="chips" aria-label="Legend">
+      <span class="chip free">NO AI · FREE</span><span class="chip ai">CLAUDE CALL</span><span class="chip code">PLAIN CODE</span><span class="chip user">USER</span>
+    </div>
+    <div class="pipe">
+      <div class="step"><span class="n">01</span><div class="body"><h3>Connect</h3><p>Gmail OAuth with read-only scope. Fallbacks: a personal forwarding address, or snapping a photo/PDF of a paper bill for offline purchases.</p><span class="file">ingest/gmail.py · POST /upload</span></div><span class="chip user">USER</span></div>
+      <div class="step"><span class="n">02</span><div class="body"><h3>Ingest only candidates</h3><p>A Gmail search query (known retailer domains, or subjects like invoice/order/delivered, or invoice PDFs, minus Promotions) runs on Google's side. Backfill 3 years, then sync incrementally from the mailbox's history cursor.</p><span class="file">prefilter.gmail_search_query()</span></div><span class="chip free">NO AI · FREE</span></div>
+      <div class="step"><span class="n">03</span><div class="body"><h3>Prefilter</h3><p>Score each email: trusted sender, transaction words, an order-ID pattern, a PDF named “invoice” add points; sale/deal language subtracts. When unsure it keeps the email, because a dropped invoice is a lost warranty.</p><span class="file">pipeline/prefilter.py</span></div><span class="chip free">NO AI · FREE</span></div>
+      <div class="step"><span class="n">04</span><div class="body"><h3>Normalize</h3><p>HTML to clean text. Text PDFs (most e-invoices) to text. Scanned PDFs and photos go to Claude as images. Password-protected invoice PDFs get flagged so the user can unlock them.</p><span class="file">pipeline/normalize.py</span></div><span class="chip code">CODE</span></div>
+      <div class="step is-ai"><span class="n">05</span><div class="body"><h3>Classify + extract</h3><p>One call per email with structured output: document type (order confirmed, shipped, delivered, tax invoice, warranty card, return, cancellation, or not a purchase), merchant, order ID, three separate dates, and the line items with brand, model, serial, and any printed warranty sentence.</p><span class="file">pipeline/extractor.py · prompts.py</span></div><span class="chip ai">CLAUDE CALL</span></div>
+      <div class="step"><span class="n">06</span><div class="body"><h3>Merge into orders</h3><p>Group by merchant + order ID. Take the order date from the confirmation, the invoice date from the invoice, the delivery date from the delivered email. Returns and cancellations remove only the items they name.</p><span class="file">pipeline/order_resolver.py</span></div><span class="chip code">CODE</span></div>
+      <div class="step"><span class="n">07</span><div class="body"><h3>Decide warranty + return window</h3><p>Purchase date and warranty length follow fixed preference orders (below). Extra parts such as an AC compressor become separate warranty components. Claude estimates only when the bill and the knowledge base both say nothing, and the answer is cached per brand + model.</p><span class="file">pipeline/warranty_resolver.py · knowledge/*.yaml</span></div><span class="chip code">CODE · AI ONLY IF UNKNOWN</span></div>
+      <div class="step"><span class="n">08</span><div class="body"><h3>Review</h3><p>Low-confidence reads, estimated warranties, and items dated only by order date land in a “Needs review” list. Once the user confirms or edits an item, later syncs never overwrite it.</p><span class="file">POST /products/{key}/confirm</span></div><span class="chip user">USER</span></div>
+      <div class="step"><span class="n">09</span><div class="body"><h3>Remind</h3><p>A daily job sends warranty reminders 30 and 7 days before the end date, and return reminders 2 days before and on the last day. Each reminder is sent once; if the job missed days, only the nearest one fires.</p><span class="file">notify/scheduler.py</span></div><span class="chip code">CODE</span></div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">The two decisions that matter</span>
+    <h2>Which date, and how long</h2>
+    <div class="grid2">
+      <div class="panel">
+        <h3>Purchase date (warranty start)</h3>
+        <ol class="cascade">
+          <li><div><b>Invoice date</b><span>Printed on the tax invoice. This is what service centres check.</span></div></li>
+          <li><div><b>Delivery date</b><span>Some brands count from delivery or installation. Only actual delivery, never “arriving by”.</span></div></li>
+          <li><div><b>Order date</b><span>Last resort. The item is flagged for review.</span></div></li>
+        </ol>
+        <p class="lede" style="font-size:14px">The return window uses a different start: it always counts from <b>delivery</b>.</p>
+      </div>
+      <div class="panel">
+        <h3>Warranty length</h3>
+        <ol class="cascade">
+          <li><div><b>Printed on the bill or warranty card</b><span>“1 year manufacturer warranty” → 12 months. Labelled <code>document</code>.</span></div></li>
+          <li><div><b>Your knowledge base</b><span>Category and brand defaults in YAML, such as phones 12 months, refrigerator compressor 10 years. Labelled <code>knowledge_base</code>, shown as “typical, confirm”.</span></div></li>
+          <li><div><b>AI estimate</b><span>Claude's best guess for this brand and model, cached. Labelled <code>ai_estimate</code>, always needs review.</span></div></li>
+        </ol>
+      </div>
+    </div>
+    <p class="prose" style="color:var(--muted)">The extraction prompt forbids Claude from filling <code>stated_warranty_months</code> from its own knowledge. Keeping “what the document says” apart from “what's typical” is what lets the app show honest labels.</p>
+  </section>
+
+  <section>
+    <span class="eyebrow">Worked example</span>
+    <h2>One phone, three emails, one product</h2>
+    <div class="example">
+      <div class="emails">
+        <div class="email"><span class="from">auto-confirm@amazon.in · 10 Feb</span><span class="subj">Your order #403-1234567-7654321</span><span class="gives">→ order_confirmation<br>order_date 2026-02-10</span></div>
+        <div class="email"><span class="from">auto-confirm@amazon.in · 11 Feb</span><span class="subj">Invoice for your order (PDF)</span><span class="gives">→ tax_invoice<br>invoice_date 2026-02-11<br>serial R5CX123 · “1 year warranty”</span></div>
+        <div class="email"><span class="from">shipment-tracking@amazon.in · 13 Feb</span><span class="subj">Delivered: Samsung Galaxy S24</span><span class="gives">→ delivered<br>delivery_date 2026-02-13</span></div>
+      </div>
+      <div class="arrow">MERGED BY MERCHANT + ORDER ID ↓</div>
+      <div class="result">
+        <div><span class="k">Product</span><span class="v">Samsung Galaxy S24</span><span class="s">phone · serial R5CX123</span></div>
+        <div><span class="k">Warranty</span><span class="v mono">11 Feb 2026 → 10 Feb 2027</span><span class="s">12 months from invoice date · source: document</span></div>
+        <div><span class="k">Return by</span><span class="v mono">20 Feb 2026</span><span class="s">delivery + 7 days (Amazon phones) · source: knowledge base</span></div>
+      </div>
+      <div class="tl-scroll" role="img" aria-label="Timeline: return window from 13 to 20 February 2026 with reminders on 18 and 20 February; warranty from 11 February 2026 to 10 February 2027 with reminders on 11 January and 3 February 2027.">
+        <div class="tl">
+          <div class="bar"></div>
+          <div class="cover" style="left:0%; right:0%"></div>
+          <div class="ret" style="left:0.5%; width:2%"></div>
+          <div class="tick" style="left:0%"></div>
+          <div class="mk" style="left:4%"><span class="d">11–20 FEB 2026</span><span class="t">Bought · return window</span></div>
+          <div class="tick bell" style="left:2.3%"></div>
+          <div class="mk below" style="left:6%"><span class="d">18 &amp; 20 FEB</span><span class="t" style="color:var(--warn)">Return reminders</span></div>
+          <div class="tick bell" style="left:91.8%"></div>
+          <div class="mk" style="left:88%"><span class="d">11 JAN 2027</span><span class="t" style="color:var(--warn)">30-day reminder</span></div>
+          <div class="tick bell" style="left:98.1%"></div>
+          <div class="tick" style="left:100%"></div>
+          <div class="mk below" style="left:94%"><span class="d">3 FEB · 10 FEB 2027</span><span class="t">7-day reminder · warranty ends</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <span class="eyebrow">What Claude returns</span>
+    <h2>The extraction schema</h2>
+    <p class="prose" style="color:var(--muted)">Defined as a Pydantic model and enforced with structured outputs, so every response parses. Dates are null unless the document states them.</p>
+<pre><span class="c">// one email in → one Extraction out          app/models.py</span>
+{
+  <span class="k">"doc_type"</span>: <span class="a">"tax_invoice"</span>,
+  <span class="k">"merchant"</span>: "Amazon",          <span class="k">"seller"</span>: "Appario Retail",
+  <span class="k">"order_id"</span>: "403-1234567-7654321", <span class="k">"invoice_number"</span>: "IN-99",
+  <span class="k">"order_date"</span>: null,  <span class="k">"invoice_date"</span>: "2026-02-11",  <span class="k">"delivery_date"</span>: null,
+  <span class="k">"items"</span>: [{
+    <span class="k">"name"</span>: "Samsung Galaxy S24 128GB Onyx Black",
+    <span class="k">"brand"</span>: "Samsung", <span class="k">"model_number"</span>: "SM-S921B", <span class="k">"category"</span>: <span class="a">"phone"</span>,
+    <span class="k">"quantity"</span>: 1, <span class="k">"unit_price"</span>: 74999, <span class="k">"currency"</span>: "INR",
+    <span class="k">"serial_number"</span>: "R5CX123",
+    <span class="k">"warranty_text"</span>: "1 year manufacturer warranty for device",
+    <span class="k">"stated_warranty_months"</span>: 12,     <span class="c">// only if printed</span>
+    <span class="k">"return_by_date"</span>: null              <span class="c">// only if printed</span>
+  }],
+  <span class="k">"confidence"</span>: 0.94,
+  <span class="k">"notes"</span>: null
+}</pre>
+  </section>
+
+  <section>
+    <span class="eyebrow">Project structure</span>
+    <h2>What's in the folder</h2>
+<pre>backend/
+  app/
+    main.py                  <span class="c">FastAPI: /connect/gmail, /sync, /upload, /products, /confirm</span>
+    config.py                <span class="c">model, effort, reminder offsets, review threshold</span>
+    models.py                <span class="c">Extraction schema (AI output) + Order / WarrantyPlan</span>
+    ingest/gmail.py          <span class="c">01–02  OAuth, backfill search, incremental history sync</span>
+    pipeline/
+      prefilter.py           <span class="c">03     scoring + Gmail search query</span>
+      normalize.py           <span class="c">04     HTML / PDF / image handling</span>
+      prompts.py             <span class="c">       extraction + warranty-estimate prompts</span>
+      extractor.py           <span class="c">05, 7c Claude structured-output calls</span>
+      order_resolver.py      <span class="c">06     merge emails into orders, handle returns</span>
+      warranty_resolver.py   <span class="c">07     purchase date, warranty components, return-by</span>
+      dates.py               <span class="c">       month math (31 Jan + 1 month = 28 Feb)</span>
+      run.py                 <span class="c">       orchestrator: ingest_messages() → rebuild_products()</span>
+    knowledge/               <span class="c">merchants · warranty defaults · return policies (YAML)</span>
+    notify/scheduler.py      <span class="c">09     daily reminders, sent once each</span>
+    db/schema.sql, store.py  <span class="c">SQLite for dev, Postgres-ready</span>
+  tests/test_pipeline.py     <span class="c">12 offline tests, no API calls</span></pre>
+  </section>
+
+  <section>
+    <span class="eyebrow">Cost and scale</span>
+    <h2>Where the money goes</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>Stage</th><th>Runs on</th><th>Why it stays cheap</th></tr></thead>
+      <tbody>
+        <tr><td>Search + prefilter</td><td>Every email</td><td>No AI. Gmail filters server-side; most mail is never downloaded.</td></tr>
+        <tr><td>Classify + extract</td><td class="num">≈ 3–5 per order</td><td>One call does both jobs. The system prompt is cached. First-time backfills can go through the Batches API at half price.</td></tr>
+        <tr><td>Warranty estimate</td><td>Unknown products only</td><td>Cached per category + brand + model across all users.</td></tr>
+        <tr><td>Merge, rules, reminders</td><td>Every sync</td><td>Plain code. Re-running the whole rebuild is safe and costs nothing.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <span class="eyebrow">Before launch</span>
+    <h2>Things to settle</h2>
+    <ul class="notes prose">
+      <li><b>Verify the seed numbers.</b> Warranty and return periods in <code>knowledge/*.yaml</code> are starting values. Brands and sellers change them.</li>
+      <li><b>Gmail approval.</b> Read-only Gmail is a restricted scope: a public app needs Google's OAuth verification and a yearly security assessment. Until then you can have up to 100 test users, or use the forwarding-address route.</li>
+      <li><b>Privacy.</b> Encrypt stored refresh tokens and invoices, and give users a “delete all my data” button.</li>
+      <li><b>Locked PDFs.</b> Many Indian invoices are password-protected. Ask the user for the password once per merchant.</li>
+    </ul>
+  </section>
+</div>
