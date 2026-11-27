@@ -177,7 +177,7 @@ function PRICE_RE_G() { return new RegExp(PRICE_SRC, 'gi'); }
 function looksLikeProduct(name) {
   const words = name.split(/\s+/).filter((w) => /[a-z]{2,}/i.test(w));
   // Prose and status lines, not product names ("Package was handed to resident", "Refund is now initiated").
-  const sentence = /\b(your|has been|have been|thank|please|we|you|will be|is being|delivered|package|parcel|refund|initiated|handed|pre-?book|shipment|arriving|track|pickup|paid|cashback|reward|resident|mins?|thanks|shopping|amount|requested|download|voucher|jobs|labou?r|receipt|amazon prime|membership|subscription|gift card)\b|delivery and other/i;
+  const sentence = /\b(your|has been|have been|thank|please|we|you|will be|is being|delivered|package|parcel|refund|initiated|handed|pre-?book|shipment|arriving|track|pickup|paid|cashback|reward|resident|mins?|thanks|shopping|amount|requested|download|voucher|jobs|labou?r|receipt|amazon prime|membership|renews|renewal|subscription|gift card)\b|delivery and other/i;
   return name.length >= 6 && name.length <= 160 && words.length >= 2 && !SKIP_LINE.test(name) && !sentence.test(name);
 }
 
