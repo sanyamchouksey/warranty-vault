@@ -116,6 +116,22 @@ test('Amazon split shipment: "Ordered" joins the shipment with another order num
   assert.equal(ps[0].deliveryDate, '2026-10-10');
 });
 
+test('Amazon refund / cancellation emails remove the product; status emails are ignored', () => {
+  const from = 'Amazon.in <auto-confirm@amazon.in>';
+  const ordered = readDocument({ id: 'o1', from, date: '2026-10-01', subject: 'Ordered: "GLOSY Linen Pants for man..."', text: 'Order # 403-1000000-2000000' });
+  const refund = readDocument({ id: 'r1', from, date: '2026-10-09', subject: 'Your refund for GLOSY Linen Pants for man ....', text: '' });
+  assert.equal(refund.docType, 'return_or_refund');
+  assert.equal(buildProducts([ordered, refund]).length, 0);
+  const tv = readDocument({ id: 'o2', from, date: '2026-10-01', subject: 'Ordered: "Redmi 15C 5G Prime Edition..."', text: 'Order # 403-3000000-4000000' });
+  const cancel = readDocument({ id: 'c2', from, date: '2026-10-02', subject: 'Item cancelled: "Redmi 15C 5G Prime Edition..."', text: '' });
+  assert.equal(cancel.docType, 'cancellation');
+  assert.equal(buildProducts([tv, cancel]).length, 0);
+  for (const subject of ['Payment declined: Update your information so we can ship your order.', 'Delivered in 4 hrs 43 mins', 'Brand Warranty Support for your Bajaj Iron']) {
+    assert.equal(readDocument({ id: 'x', from, subject, text: 'Order # 403-5000000-6000000' }).isPurchase, false, subject);
+  }
+  assert.equal(readDocument({ id: 'g', from: 'Someone <someone@gmail.com>', subject: 'Invoice for your order', text: 'Invoice No: 12345' }).isPurchase, false);
+});
+
 test('bills that are not products are skipped', () => {
   assert.equal(readDocument({ id: 't', from: 'BookMyShow <tickets@bookmyshow.com>', subject: 'Your tickets for Sunday', text: 'Booking ID: ABCD1234 Invoice No: BMS-99 ₹ 450' }).isPurchase, false);
   assert.equal(readDocument({ id: 'p', from: 'Amazon Pay <no-reply@amazonpay.in>', subject: 'Payment successful', text: 'Order ID: 123456789 ₹ 199' }).isPurchase, false);

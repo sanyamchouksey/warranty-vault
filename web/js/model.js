@@ -25,6 +25,7 @@ export function buildOrders(docs) {
     const o = orders.get(key) || { key, merchant: null, orderId: null, invoiceNumber: null, orderDate: null, invoiceDate: null, deliveryDate: null, status: 'ordered', items: [], returned: new Set(), docIds: [], warrantyMonths: null, returnBy: null, confidence: 1 };
     orders.set(key, o);
     o.docIds.push(d.id);
+    if (d.docType === 'tax_invoice' || d.source === 'upload') o.hasBill = true;
     o.merchant ||= d.merchant;
     o.orderId ||= d.orderId;
     o.invoiceNumber ||= d.invoiceNumber;
@@ -36,9 +37,11 @@ export function buildOrders(docs) {
     if (d.returnBy) o.returnBy = d.returnBy;
 
     if (d.docType === 'cancellation' || d.docType === 'return_or_refund') {
-      const names = d.items.length ? d.items : o.items;
-      names.forEach((i) => o.returned.add(itemKey(i.name)));
-      if (!d.items.length || o.items.every((i) => o.returned.has(itemKey(i.name)))) {
+      // Returned/cancelled items are matched by name prefix: shop emails cut names at different lengths.
+      const gone = d.items.length ? o.items.filter((i) => d.items.some((x) => sameItem(x.name, i.name))) : o.items;
+      gone.forEach((i) => o.returned.add(itemKey(i.name)));
+      if (!d.items.length && !o.items.length) d.items.forEach((i) => o.returned.add(itemKey(i.name)));
+      if (!d.items.length || (o.items.length && o.items.every((i) => o.returned.has(itemKey(i.name))))) {
         o.status = d.docType === 'cancellation' ? 'cancelled' : 'returned';
       }
       continue;
@@ -112,6 +115,8 @@ export function buildProducts(docs, overrides = {}) {
   const products = [];
   for (const o of buildOrders(docs)) {
     if (o.status === 'cancelled' || o.status === 'returned') continue;
+    // An order whose emails never named a product is only worth listing when there is a bill to look at.
+    if (!o.items.length && !o.hasBill) continue;
     const items = o.items.length ? o.items : [{ name: null, price: null, category: null }];
     const [pDate, basis] = purchaseDateOf(o);
     const printedReturn = o.returnBy;

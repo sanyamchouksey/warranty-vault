@@ -111,13 +111,16 @@ export function normalizeText(s) {
 }
 
 // Senders and subjects whose bills are not products with a warranty.
-const NON_PRODUCT_DOMAINS = ['amazonpay.in', 'bookmyshow.com', 'makemytrip.com', 'goibibo.com', 'cleartrip.com', 'ixigo.com', 'irctc.co.in', 'redbus.in', 'ticketsimply.com', 'camsonline.com', 'kfintech.com', 'mfcentral.com', 'wazirx.com', 'zerodha.com', 'groww.in', 'upstox.com', 'licindia.com', 'policybazaar.com', 'swiggy.in', 'zomato.com', 'blinkit.com', 'zeptonow.com', 'uber.com', 'olacabs.com', 'rapido.bike', 'paytm.com', 'phonepe.com', 'payu.in', 'razorpay.com', 'airtel.in', 'jio.com', 'github.com', 'google.com', 'netflix.com', 'spotify.com'];
+const NON_PRODUCT_DOMAINS = ['amazonpay.in', 'bookmyshow.com', 'makemytrip.com', 'goibibo.com', 'cleartrip.com', 'ixigo.com', 'irctc.co.in', 'redbus.in', 'ticketsimply.com', 'camsonline.com', 'kfintech.com', 'mfcentral.com', 'wazirx.com', 'zerodha.com', 'groww.in', 'upstox.com', 'licindia.com', 'policybazaar.com', 'swiggy.in', 'zomato.com', 'blinkit.com', 'zeptonow.com', 'uber.com', 'olacabs.com', 'rapido.bike', 'paytm.com', 'phonepe.com', 'payu.in', 'razorpay.com', 'airtel.in', 'jio.com', 'github.com', 'google.com', 'netflix.com', 'spotify.com', 'ccavenue.com', 'billdesk.in', 'billdesk.com', 'goindigo.in', 'airindia.com', 'akasaair.com', 'cinepolisindia.com', 'pvrcinemas.com', 'skoda-auto.co.in'];
+const PERSONAL_DOMAINS = ['gmail.com', 'googlemail.com', 'yahoo.com', 'yahoo.co.in', 'outlook.com', 'hotmail.com', 'live.com', 'icloud.com', 'me.com', 'rediffmail.com', 'proton.me', 'protonmail.com'];
 const NON_PRODUCT_SUBJECT = /\b(tickets?|booking|boarding pass|e-?ticket|recharge|bill payment|policy|premium|statement|sip|mutual fund|nav|trade|crypto|ride|trip|flight|hotel|movie|subscription|electricity|broadband|food order|insurance)\b/i;
 
 // ---------------------------------------------------------------- classification
 const TYPE_RULES = [
-  ['cancellation', /\b(has been|was|is) cancell?ed\b|\bcancellation (confirmed|request)|\border cancell?ed\b/i],
-  ['return_or_refund', /\brefund (of|has been|is) (initiated|processed|issued)|\breturn (request|pickup|has been)|\breplacement (request|order)\b/i],
+  // Follow-up emails about an order that change nothing we track.
+  ['ignore', /^(payment declined|problem during shipping|delivery delayed|delivered in \d+\s*hrs?\b|service has been completed|acknowledgement:|brand warranty support|rate your|review your|how was)/i],
+  ['cancellation', /^items? cancell?ed:|\b(has been|was|is) cancell?ed\b|\bcancellation (confirmed|request)|\border cancell?ed\b/i],
+  ['return_or_refund', /^your (refund|return) (for|of)\b|^return received for\b|^your return for\b|^refund (issued|processed|initiated)|\brefund (of|has been|is) (initiated|processed|issued)|\breturn (request|pickup|has been)|\breplacement (request|order)\b/i],
   ['delivered', /\b(has been|was|is|successfully) delivered\b|^delivered[:\s]|\bdelivered:\s/i],
   ['shipped', /\b(has been |was |is )?(shipped|dispatched)\b|\bout for delivery\b|\bon its way\b/i],
   ['tax_invoice', /\btax invoice\b|\binvoice (no|number|#|date)\b|\bbill of supply\b|\bcash memo\b|\bretail invoice\b/i],
@@ -146,6 +149,8 @@ const INVOICE_RE = /\binvoice\s*(?:no\.?|number|#)\s*[:#\-]?\s*([A-Z0-9][A-Z0-9\
 
 // ---------------------------------------------------------------- items
 const SUBJECT_ITEM_PATTERNS = [
+  /^(?:your refund for|your return of|return received for)\s+(?:\d+x)?(.+?)\.*$/i,
+  /^items? cancell?ed:\s*["']?(.+?)["']?(?:\s+and\s+\d+\s+other\s+items?)?$/i,
   /order of ["'](.+?)["']/i,
   /(?:ordered|delivered|shipped|dispatched|arriving[^:]*|out for delivery|now arriving[^:]*)\s*:\s*["']?(.+?)["']?(?:\s+and\s+\d+\s+more\s+items?)?\.?$/i,
   /your order for (.+?) (?:has been|is|was) /i,
@@ -172,7 +177,7 @@ function PRICE_RE_G() { return new RegExp(PRICE_SRC, 'gi'); }
 function looksLikeProduct(name) {
   const words = name.split(/\s+/).filter((w) => /[a-z]{2,}/i.test(w));
   // Prose and status lines, not product names ("Package was handed to resident", "Refund is now initiated").
-  const sentence = /\b(your|has been|have been|thank|please|we|you|will be|is being|delivered|package|parcel|refund|initiated|handed|pre-?book|shipment|arriving|track|pickup|paid|cashback|reward|resident|mins?|thanks|shopping|amount|requested|download|voucher|jobs|labou?r|receipt|prime|membership|subscription|gift card)\b|delivery and other/i;
+  const sentence = /\b(your|has been|have been|thank|please|we|you|will be|is being|delivered|package|parcel|refund|initiated|handed|pre-?book|shipment|arriving|track|pickup|paid|cashback|reward|resident|mins?|thanks|shopping|amount|requested|download|voucher|jobs|labou?r|receipt|amazon prime|membership|subscription|gift card)\b|delivery and other/i;
   return name.length >= 6 && name.length <= 160 && words.length >= 2 && !SKIP_LINE.test(name) && !sentence.test(name);
 }
 
@@ -279,7 +284,8 @@ export function readDocument(doc) {
   const promo = PROMO_RE.test(all) && !ORDER_PATTERNS.slice(0, 2).some((r) => r.test(all));
   const senderDomain = (from.match(/@([\w.-]+)/) || [])[1]?.toLowerCase() || '';
   const notAProduct = NON_PRODUCT_DOMAINS.some((d) => senderDomain === d || senderDomain.endsWith('.' + d)) || NON_PRODUCT_SUBJECT.test(subject);
-  const nonPurchase = NON_PURCHASE_RE.test(subject) || (notAProduct && doc.source !== 'upload');
+  const personal = PERSONAL_DOMAINS.includes(senderDomain);
+  const nonPurchase = NON_PURCHASE_RE.test(subject) || ((notAProduct || personal) && doc.source !== 'upload');
 
   let docType = null;
   for (const [t, re] of TYPE_RULES) {
@@ -331,7 +337,7 @@ export function readDocument(doc) {
     for (const it of items) it.warrantyMonths = named.length === 0 || named.includes(it) ? warrantyMonths : null;
   }
 
-  const isPurchase = !promo && !nonPurchase && docType !== null && Boolean(orderId || invoiceNumber || items.length || docType === 'tax_invoice');
+  const isPurchase = !promo && !nonPurchase && docType !== null && docType !== 'ignore' && Boolean(orderId || invoiceNumber || items.length || docType === 'tax_invoice');
 
   // How much a human should trust this: 0..1, from which fields were found.
   const found = [docType, merchant, orderId || invoiceNumber, orderDate || invoiceDate || deliveryDate, items.length ? 1 : null];
