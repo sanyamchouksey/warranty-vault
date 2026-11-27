@@ -3,6 +3,7 @@ import { buildProducts, warrantyStatus, returnStatus, dueReminders, toICS, order
 import { loadState, saveState, resetState, files } from './store.js';
 import { pdfToText, LockedPdfError } from './pdftext.js';
 import { SAMPLES } from './samples.js';
+import { getToken, startSignIn, takeRedirectResult } from './auth.js';
 
 let state = loadState();
 const VIEWS = ['overview', 'find', 'confirm', 'products', 'settings'];
@@ -319,13 +320,18 @@ const actions = {
     render();
   },
   async scan(btn) {
-    const { signIn, scan } = await import('./gmail.js');
     const progress = $('#scan-progress');
-    btn.disabled = true;
+    state.settings.scanDays = Number($('#scan-days')?.value || state.settings.scanDays);
+    if (!getToken()) {
+      // Full-page sign-in: Google sends the person back here and the scan starts on its own.
+      saveState(state);
+      progress.textContent = 'Opening Google sign-in…';
+      try { startSignIn(clientId()); } catch (e) { toast(e.message); }
+      return;
+    }
+    const { scan } = await import('./gmail.js');
+    if (btn) btn.disabled = true;
     try {
-      state.settings.scanDays = Number($('#scan-days').value);
-      progress.textContent = 'Waiting for Google sign-in…';
-      await signIn(clientId());
       progress.textContent = 'Searching Gmail…';
       const skip = new Set(Object.values(state.docs).map((d) => d.gmailId).filter(Boolean));
       let found = 0, read = 0;
@@ -355,7 +361,7 @@ const actions = {
       toast(e.message);
       saveState(state);
     } finally {
-      btn.disabled = false;
+      if (btn) btn.disabled = false;
     }
   },
   confirm(btn) {
@@ -600,4 +606,8 @@ document.addEventListener('dragover', (e) => { const d = e.target.closest?.('#dr
 document.addEventListener('dragleave', (e) => { e.target.closest?.('#drop')?.classList.remove('over'); });
 document.addEventListener('drop', (e) => { const d = e.target.closest?.('#drop'); if (d) { e.preventDefault(); d.classList.remove('over'); addFiles([...e.dataTransfer.files]); } });
 
+// Coming back from Google sign-in: keep the token and start reading straight away.
+const signInResult = takeRedirectResult();
 render();
+if (signInResult?.ok) actions.scan($('[data-act="scan"]'));
+else if (signInResult) { toast(signInResult.error); const p = $('#scan-progress'); if (p) p.textContent = signInResult.error; }

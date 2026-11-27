@@ -1,53 +1,16 @@
 // Gmail, read-only, straight from the browser. Messages never pass through a server.
-// Needs a Google OAuth "Web application" client ID whose authorised JavaScript origin
-// is the site's address (see README "Connect Gmail").
+// Sign-in is in auth.js (full-page redirect); this module only reads mail with the token.
 import { gmailQuery } from './parser.js';
 import { pdfToText, LockedPdfError } from './pdftext.js';
+import { getToken, clearToken } from './auth.js';
 
-const SCOPE = 'https://www.googleapis.com/auth/gmail.readonly';
 const API = 'https://gmail.googleapis.com/gmail/v1/users/me';
-let token = null;
-let tokenExpiry = 0;
-
-function loadGis() {
-  if (window.google?.accounts?.oauth2) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    const s = document.createElement('script');
-    s.src = 'https://accounts.google.com/gsi/client';
-    s.onload = resolve;
-    s.onerror = () => reject(new Error('Could not reach Google sign-in. Check your connection.'));
-    document.head.appendChild(s);
-  });
-}
-
-export async function signIn(clientId) {
-  if (!clientId) throw new Error('Add a Google client ID in Settings first.');
-  if (token && Date.now() < tokenExpiry) return token;
-  await loadGis();
-  return new Promise((resolve, reject) => {
-    const client = window.google.accounts.oauth2.initTokenClient({
-      client_id: clientId,
-      scope: SCOPE,
-      callback: (resp) => {
-        if (resp.error) return reject(new Error(resp.error_description || 'Google sign-in was cancelled.'));
-        token = resp.access_token;
-        tokenExpiry = Date.now() + (resp.expires_in - 60) * 1000;
-        resolve(token);
-      },
-      error_callback: (e) => reject(new Error(e?.message || 'Google sign-in was closed before finishing.')),
-    });
-    client.requestAccessToken({ prompt: '' });
-  });
-}
-
-export function signOut() {
-  if (token && window.google?.accounts?.oauth2) window.google.accounts.oauth2.revoke(token, () => {});
-  token = null;
-}
 
 async function api(path) {
+  const token = getToken();
+  if (!token) throw new Error('Google sign-in expired. Connect again.');
   const r = await fetch(API + path, { headers: { Authorization: `Bearer ${token}` } });
-  if (r.status === 401) { token = null; throw new Error('Google sign-in expired. Connect again.'); }
+  if (r.status === 401) { clearToken(); throw new Error('Google sign-in expired. Connect again.'); }
   if (!r.ok) throw new Error(`Gmail returned ${r.status}.`);
   return r.json();
 }
