@@ -101,6 +101,21 @@ test('real-world Amazon subjects: hidden marks, curly quotes, "and 1 more item"'
   assert.equal(ps[0].deliveryDate, '2026-07-23');
 });
 
+test('Amazon split shipment: "Ordered" joins the shipment with another order number; full name from body', () => {
+  const ordered = readDocument({ id: 'o', from: 'Amazon.in <auto-confirm@amazon.in>', date: '2026-10-07',
+    subject: 'Ordered: "Acme (164 cm) 65 inch X..." and 1 more item',
+    text: 'Order # 403-2340644-4945138\nAcme (164 cm) 65 inch X Pro 4K Smart TV\n₹ 54,999.00\nArriving Friday' });
+  assert.equal(ordered.docType, 'order_confirmation');
+  assert.equal(ordered.items[0].name, 'Acme (164 cm) 65 inch X Pro 4K Smart TV');
+  assert.equal(ordered.items[0].price, 54999);
+  const shipped = readDocument({ id: 's', from: 'Amazon.in <shipment-tracking@amazon.in>', date: '2026-10-08', subject: 'Shipped: "Acme (164 cm) 65 inch X..."', text: 'Order # 403-6734761-7048342' });
+  const delivered = readDocument({ id: 'd', from: 'Amazon.in <shipment-tracking@amazon.in>', date: '2026-10-10', subject: 'Delivered: "Acme (164 cm) 65 inch X..."', text: 'Order # 403-6734761-7048342' });
+  const ps = buildProducts([ordered, shipped, delivered]);
+  assert.equal(ps.length, 1);
+  assert.equal(ps[0].name, 'Acme (164 cm) 65 inch X Pro 4K Smart TV');
+  assert.equal(ps[0].deliveryDate, '2026-10-10');
+});
+
 test('bills that are not products are skipped', () => {
   assert.equal(readDocument({ id: 't', from: 'BookMyShow <tickets@bookmyshow.com>', subject: 'Your tickets for Sunday', text: 'Booking ID: ABCD1234 Invoice No: BMS-99 ₹ 450' }).isPurchase, false);
   assert.equal(readDocument({ id: 'p', from: 'Amazon Pay <no-reply@amazonpay.in>', subject: 'Payment successful', text: 'Order ID: 123456789 ₹ 199' }).isPurchase, false);

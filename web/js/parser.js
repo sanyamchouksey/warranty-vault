@@ -122,7 +122,7 @@ const TYPE_RULES = [
   ['shipped', /\b(has been |was |is )?(shipped|dispatched)\b|\bout for delivery\b|\bon its way\b/i],
   ['tax_invoice', /\btax invoice\b|\binvoice (no|number|#|date)\b|\bbill of supply\b|\bcash memo\b|\bretail invoice\b/i],
   ['warranty_card', /\bwarranty (card|certificate|registration)\b|\bproduct registration\b/i],
-  ['order_confirmation', /\border (confirmed|placed|received)\b|\bthank(s| you) for (your )?(order|shopping|purchase)\b|\byour order\b|\border (id|no|number|#)\b/i],
+  ['order_confirmation', /^ordered:|\border (confirmed|placed|received)\b|\bthank(s| you) for (your )?(order|shopping|purchase)\b|\byour order\b|\border (id|no|number|#)\b/i],
 ];
 
 const PROMO_RE = /\b\d{1,2}\s?% off\b|\bsale (is )?live\b|\bdeal of the day\b|\blimited[- ]time offer\b|\brecommended for you\b|\bprice drop\b|\bback in stock\b|\bwishlist\b|\bnewsletter\b|\bcoupon code\b|\bexclusive offer\b/i;
@@ -172,14 +172,20 @@ function PRICE_RE_G() { return new RegExp(PRICE_SRC, 'gi'); }
 function looksLikeProduct(name) {
   const words = name.split(/\s+/).filter((w) => /[a-z]{2,}/i.test(w));
   // Prose and status lines, not product names ("Package was handed to resident", "Refund is now initiated").
-  const sentence = /\b(your|has been|have been|thank|please|we|you|will be|is being|delivered|package|parcel|refund|initiated|handed|pre-?book|shipment|arriving|track|pickup|paid|cashback|reward|resident|mins?)\b/i;
+  const sentence = /\b(your|has been|have been|thank|please|we|you|will be|is being|delivered|package|parcel|refund|initiated|handed|pre-?book|shipment|arriving|track|pickup|paid|cashback|reward|resident|mins?|thanks|shopping|amount|requested|download|voucher|jobs|labou?r|receipt|prime|membership|subscription|gift card)\b|delivery and other/i;
   return name.length >= 6 && name.length <= 160 && words.length >= 2 && !SKIP_LINE.test(name) && !sentence.test(name);
 }
 
+const PRICE_ONLY = /^(?:(?:₹|rs\.?|inr)\s*)?[\d,]+(?:\.\d{1,2})?$/i;
+
 function itemsFromLines(text) {
   const out = [];
+  let prev = '';
   for (const raw of text.split(/\n/)) {
-    const line = raw.trim();
+    let line = raw.trim();
+    // HTML emails often put the price on its own line, right under the product name.
+    if (PRICE_ONLY.test(line) && /₹|rs|inr|\.\d{2}$/i.test(line) && prev) line = `${prev} ${line.startsWith('₹') || /^rs|^inr/i.test(line) ? line : '₹' + line}`;
+    prev = raw.trim();
     if (line.length < 8) continue;
     const prices = [...line.matchAll(PRICE_RE_G())].map((m) => parseAmount(m[1]));
     let price = prices.length ? prices[prices.length - 1] : null;

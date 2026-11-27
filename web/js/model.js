@@ -57,7 +57,38 @@ export function buildOrders(docs) {
     const next = d.docType === 'delivered' ? 'delivered' : d.docType === 'shipped' ? 'shipped' : null;
     if (next && rank[next] > (rank[o.status] ?? 3)) o.status = next;
   }
-  return [...orders.values()];
+  return mergeSplitShipments([...orders.values()]);
+}
+
+// Amazon gives each shipment of a cart its own order number, so the "Ordered:" email and the
+// "Shipped"/"Delivered" emails for the same product carry different numbers. An order that only
+// has its confirmation joins the nearest later shipment of the same product from the same shop.
+function mergeSplitShipments(list) {
+  const firstDate = (o) => o.orderDate || o.invoiceDate || o.deliveryDate || '';
+  const absorbed = new Set();
+  for (const o of list) {
+    if (o.status !== 'ordered' || !o.items.length || !o.merchant) continue;
+    const start = firstDate(o);
+    const target = list
+      .filter((x) => x !== o && !absorbed.has(x) && x.merchant === o.merchant && x.status !== 'ordered')
+      .filter((x) => { const d = firstDate(x); return start && d && d >= start && daysBetween(start, d) <= 21; })
+      .filter((x) => x.items.some((xi) => o.items.some((oi) => sameItem(xi.name, oi.name))))
+      .sort((a, b) => firstDate(a).localeCompare(firstDate(b)))[0];
+    if (!target) continue;
+    target.orderDate = !target.orderDate || o.orderDate < target.orderDate ? o.orderDate : target.orderDate;
+    target.docIds.push(...o.docIds);
+    for (const it of o.items) {
+      const dup = target.items.find((x) => sameItem(x.name, it.name));
+      if (dup) { if (it.name.length > dup.name.length) dup.name = it.name; if (dup.price == null) dup.price = it.price; }
+    }
+    absorbed.add(o);
+  }
+  return list.filter((o) => !absorbed.has(o));
+}
+
+function sameItem(a, b) {
+  const ka = itemKey(a), kb = itemKey(b);
+  return ka.startsWith(kb.slice(0, 16)) || kb.startsWith(ka.slice(0, 16));
 }
 
 export function purchaseDateOf(o) {
