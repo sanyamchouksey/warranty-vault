@@ -6,12 +6,23 @@ import { getToken, clearToken } from './auth.js';
 
 const API = 'https://gmail.googleapis.com/gmail/v1/users/me';
 
-async function api(path) {
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Gmail answers 403/429 "rate limit" when too many requests arrive at once; wait and retry.
+async function api(path, attempt = 0) {
   const token = getToken();
   if (!token) throw new Error('Google sign-in expired. Connect again.');
   const r = await fetch(API + path, { headers: { Authorization: `Bearer ${token}` } });
   if (r.status === 401) { clearToken(); throw new Error('Google sign-in expired. Connect again.'); }
-  if (!r.ok) throw new Error(`Gmail returned ${r.status}.`);
+  if ((r.status === 403 || r.status === 429 || r.status >= 500) && attempt < 5) {
+    const body = await r.text();
+    if (r.status !== 403 || /rate|quota|concurrent|limit/i.test(body)) {
+      await sleep(1000 * 2 ** attempt + Math.random() * 500);
+      return api(path, attempt + 1);
+    }
+    throw new Error(`Gmail refused the request (${r.status}).`);
+  }
+  if (!r.ok) throw new Error(`Gmail returned ${r.status}. Try "Check Gmail again" in a minute.`);
   return r.json();
 }
 
@@ -59,9 +70,9 @@ export async function* scan({ days, skip, max = 400, onProgress }) {
   const todo = ids.slice(0, max).filter((id) => !skip.has(id));
   onProgress?.(0, todo.length);
   let done = 0;
-  // Five at a time: fast, and well under Gmail's per-user rate limit.
-  for (let i = 0; i < todo.length; i += 5) {
-    const batch = await Promise.all(todo.slice(i, i + 5).map(fetchOne));
+  // Three at a time: faster than one by one, and gentle on Gmail's per-user limits.
+  for (let i = 0; i < todo.length; i += 3) {
+    const batch = await Promise.all(todo.slice(i, i + 3).map(fetchOne));
     for (const msg of batch) {
       yield msg;
       onProgress?.(++done, todo.length);
