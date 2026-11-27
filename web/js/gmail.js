@@ -59,30 +59,38 @@ export async function* scan({ days, skip, max = 400, onProgress }) {
   const todo = ids.slice(0, max).filter((id) => !skip.has(id));
   onProgress?.(0, todo.length);
   let done = 0;
-  for (const id of todo) {
-    const m = await api(`/messages/${id}?format=full`);
-    const headers = Object.fromEntries((m.payload.headers || []).map((h) => [h.name.toLowerCase(), h.value]));
-    const out = { html: null, text: null, attachments: [] };
-    walk(m.payload, out);
-    const pdfs = [];
-    for (const a of out.attachments) {
-      if (!/pdf/i.test(a.mime) && !/\.pdf$/i.test(a.filename)) continue;
-      const data = a.data || (await api(`/messages/${id}/attachments/${a.attachmentId}`)).data;
-      const bytes = decodeBytes(data);
-      let text = '', locked = false;
-      try { text = await pdfToText(bytes); } catch (e) { if (e instanceof LockedPdfError) locked = true; }
-      pdfs.push({ name: a.filename, bytes, text, locked });
+  // Five at a time: fast, and well under Gmail's per-user rate limit.
+  for (let i = 0; i < todo.length; i += 5) {
+    const batch = await Promise.all(todo.slice(i, i + 5).map(fetchOne));
+    for (const msg of batch) {
+      yield msg;
+      onProgress?.(++done, todo.length);
     }
-    const body = out.html ? htmlToText(out.html) : out.text || m.snippet || '';
-    yield {
-      id: `gmail:${id}`,
-      gmailId: id,
-      from: headers.from || '',
-      subject: headers.subject || '',
-      date: new Date(Number(m.internalDate)).toISOString().slice(0, 10),
-      text: [body, ...pdfs.map((p) => p.text)].join('\n'),
-      pdfs,
-    };
-    onProgress?.(++done, todo.length);
   }
+}
+
+async function fetchOne(id) {
+  const m = await api(`/messages/${id}?format=full`);
+  const headers = Object.fromEntries((m.payload.headers || []).map((h) => [h.name.toLowerCase(), h.value]));
+  const out = { html: null, text: null, attachments: [] };
+  walk(m.payload, out);
+  const pdfs = [];
+  for (const a of out.attachments) {
+    if (!/pdf/i.test(a.mime) && !/\.pdf$/i.test(a.filename)) continue;
+    const data = a.data || (await api(`/messages/${id}/attachments/${a.attachmentId}`)).data;
+    const bytes = decodeBytes(data);
+    let text = '', locked = false;
+    try { text = await pdfToText(bytes); } catch (e) { if (e instanceof LockedPdfError) locked = true; }
+    pdfs.push({ name: a.filename, bytes, text, locked });
+  }
+  const body = out.html ? htmlToText(out.html) : out.text || m.snippet || '';
+  return {
+    id: `gmail:${id}`,
+    gmailId: id,
+    from: headers.from || '',
+    subject: headers.subject || '',
+    date: new Date(Number(m.internalDate)).toISOString().slice(0, 10),
+    text: [body, ...pdfs.map((p) => p.text)].join('\n'),
+    pdfs,
+  };
 }

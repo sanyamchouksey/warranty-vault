@@ -14,7 +14,14 @@ export function buildOrders(docs) {
   const orders = new Map();
   const sorted = [...docs].filter((d) => d.isPurchase).sort((a, b) => (a.received || '').localeCompare(b.received || ''));
   for (const d of sorted) {
-    const key = orderKeyOf(d);
+    let key = orderKeyOf(d);
+    // Emails without an order number (many Amazon delivery emails) join an earlier order
+    // from the same shop that has the same product.
+    if (key.startsWith('doc:') && d.merchant && d.items.length) {
+      const k = itemKey(d.items[0].name).slice(0, 16);
+      const match = [...orders.values()].reverse().find((o) => o.merchant === d.merchant && o.items.some((i) => { const ik = itemKey(i.name); return ik.startsWith(k) || k.startsWith(ik.slice(0, 16)); }));
+      if (match) key = match.key;
+    }
     const o = orders.get(key) || { key, merchant: null, orderId: null, invoiceNumber: null, orderDate: null, invoiceDate: null, deliveryDate: null, status: 'ordered', items: [], returned: new Set(), docIds: [], warrantyMonths: null, returnBy: null, confidence: 1 };
     orders.set(key, o);
     o.docIds.push(d.id);

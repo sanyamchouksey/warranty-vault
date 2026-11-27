@@ -86,6 +86,27 @@ Warranty: 2 years manufacturer warranty on the air fryer.` });
   assert.deepEqual(ps.map((p) => p.printedWarrantyMonths), [24, null]);
 });
 
+test('real-world Amazon subjects: hidden marks, curly quotes, "and 1 more item"', () => {
+  const d = readDocument({ id: 'a', from: 'Amazon.in <shipment-tracking@amazon.in>', date: '2026-07-23',
+    subject: 'Delivered: ‘⁦Philips Steam Iron GC1905 1440W⁩...’ and ⁦1⁩ more item',
+    text: 'Delivered in 6 h mins. Package was handed to resident.\nTrack package\n₹ 1,299.00' });
+  assert.equal(d.docType, 'delivered');
+  assert.deepEqual(d.items.map((i) => i.name), ['Philips Steam Iron GC1905 1440W']);
+  const o = readDocument({ id: 'b', from: 'Amazon.in <auto-confirm@amazon.in>', date: '2026-07-20',
+    subject: 'Ordered: ‘Philips Steam Iron GC1905 1440W...’', text: 'Order # 402-1111111-2222222\nArriving Thursday' });
+  assert.equal(o.items[0].name, 'Philips Steam Iron GC1905 1440W');
+  // The delivery email has no order number but joins the order by product name.
+  const ps = buildProducts([o, d]);
+  assert.equal(ps.length, 1);
+  assert.equal(ps[0].deliveryDate, '2026-07-23');
+});
+
+test('bills that are not products are skipped', () => {
+  assert.equal(readDocument({ id: 't', from: 'BookMyShow <tickets@bookmyshow.com>', subject: 'Your tickets for Sunday', text: 'Booking ID: ABCD1234 Invoice No: BMS-99 ₹ 450' }).isPurchase, false);
+  assert.equal(readDocument({ id: 'p', from: 'Amazon Pay <no-reply@amazonpay.in>', subject: 'Payment successful', text: 'Order ID: 123456789 ₹ 199' }).isPurchase, false);
+  assert.equal(readDocument({ id: 'r', from: 'x@amazon.in', subject: 'Refund of ₹499 is now initiated.', text: '' }).items.length, 0);
+});
+
 test('cleanName strips Amazon tails and serials', () => {
   assert.equal(cleanName('1 Echo Dot (5th Gen) | B09B8V1LZ3 ( B09B8V1LZ3 ) HSN:8518 ₹4,236.44'), 'Echo Dot (5th Gen)');
 });

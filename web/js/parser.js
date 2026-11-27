@@ -100,6 +100,20 @@ export function parseAmount(s) {
   return Number.isFinite(n) ? n : null;
 }
 
+// ---------------------------------------------------------------- text clean-up
+// Shop emails carry invisible direction marks (U+2066–2069), zero-width spaces and curly quotes.
+export function normalizeText(s) {
+  return String(s || '')
+    .replace(/[\u2066-\u2069\u200b-\u200f\u202a-\u202e\u00ad\ufeff]/g, '')
+    .replace(/[\u2018\u2019\u201a\u201b\u2032]/g, "'")
+    .replace(/[\u201c\u201d\u201e\u2033]/g, '"')
+    .replace(/\u00a0/g, ' ');
+}
+
+// Senders and subjects whose bills are not products with a warranty.
+const NON_PRODUCT_DOMAINS = ['amazonpay.in', 'bookmyshow.com', 'makemytrip.com', 'goibibo.com', 'cleartrip.com', 'ixigo.com', 'irctc.co.in', 'redbus.in', 'ticketsimply.com', 'camsonline.com', 'kfintech.com', 'mfcentral.com', 'wazirx.com', 'zerodha.com', 'groww.in', 'upstox.com', 'licindia.com', 'policybazaar.com', 'swiggy.in', 'zomato.com', 'blinkit.com', 'zeptonow.com', 'uber.com', 'olacabs.com', 'rapido.bike', 'paytm.com', 'phonepe.com', 'payu.in', 'razorpay.com', 'airtel.in', 'jio.com', 'github.com', 'google.com', 'netflix.com', 'spotify.com'];
+const NON_PRODUCT_SUBJECT = /\b(tickets?|booking|boarding pass|e-?ticket|recharge|bill payment|policy|premium|statement|sip|mutual fund|nav|trade|crypto|ride|trip|flight|hotel|movie|subscription|electricity|broadband|food order|insurance)\b/i;
+
 // ---------------------------------------------------------------- classification
 const TYPE_RULES = [
   ['cancellation', /\b(has been|was|is) cancell?ed\b|\bcancellation (confirmed|request)|\border cancell?ed\b/i],
@@ -132,8 +146,8 @@ const INVOICE_RE = /\binvoice\s*(?:no\.?|number|#)\s*[:#\-]?\s*([A-Z0-9][A-Z0-9\
 
 // ---------------------------------------------------------------- items
 const SUBJECT_ITEM_PATTERNS = [
-  /order of "(.+?)"/i,
-  /(?:delivered|shipped|dispatched|arriving|out for delivery)\s*:\s*"?(.+?)"?(?:\s+and \d+ more items?)?$/i,
+  /order of ["'](.+?)["']/i,
+  /(?:ordered|delivered|shipped|dispatched|arriving[^:]*|out for delivery|now arriving[^:]*)\s*:\s*["']?(.+?)["']?(?:\s+and\s+\d+\s+more\s+items?)?\.?$/i,
   /your order for (.+?) (?:has been|is|was) /i,
   /(?:order|purchase) (?:for|of) "?(.+?)"? (?:has|is|was|confirmed)/i,
 ];
@@ -145,8 +159,10 @@ export function cleanName(s) {
     .replace(/\bHSN\s*:?\s*\d+.*$/i, '')
     .replace(/\bB0[A-Z0-9]{8}\b.*$/, '') // ASIN tail
     .replace(PRICE_RE_G(), '')
-    .replace(/^\s*\d{1,2}[.)]?\s+(?=[A-Za-z])/, '') // leading serial "1 "
-    .replace(/["“”]/g, '')
+    .replace(/\s+and\s+\d+\s+more\s+items?\.?$/i, '')
+    .replace(/^\s*(?:\d+[.)]?\s+)+(?=[A-Za-z])/, '') // leading serial / code numbers "1 8906 "
+    .replace(/["]/g, '')
+    .replace(/^'+|'+$/g, '')
     .replace(/\s*(\.{3}|…)\s*$/, '')
     .replace(/\s+/g, ' ')
     .trim();
@@ -155,7 +171,8 @@ function PRICE_RE_G() { return new RegExp(PRICE_SRC, 'gi'); }
 
 function looksLikeProduct(name) {
   const words = name.split(/\s+/).filter((w) => /[a-z]{2,}/i.test(w));
-  const sentence = /\b(your|has been|have been|thank|please|we|you|will be|is being)\b/i; // prose, not a product name
+  // Prose and status lines, not product names ("Package was handed to resident", "Refund is now initiated").
+  const sentence = /\b(your|has been|have been|thank|please|we|you|will be|is being|delivered|package|parcel|refund|initiated|handed|pre-?book|shipment|arriving|track|pickup|paid|cashback|reward|resident|mins?)\b/i;
   return name.length >= 6 && name.length <= 160 && words.length >= 2 && !SKIP_LINE.test(name) && !sentence.test(name);
 }
 
@@ -248,13 +265,15 @@ export function guessCategory(name) {
  *   date: ISO date the email arrived (or the file was added).
  */
 export function readDocument(doc) {
-  const from = doc.from || '';
-  const subject = doc.subject || '';
-  const body = doc.text || '';
+  const from = normalizeText(doc.from);
+  const subject = normalizeText(doc.subject).trim();
+  const body = normalizeText(doc.text);
   const all = `${subject}\n${body}`;
 
   const promo = PROMO_RE.test(all) && !ORDER_PATTERNS.slice(0, 2).some((r) => r.test(all));
-  const nonPurchase = NON_PURCHASE_RE.test(subject);
+  const senderDomain = (from.match(/@([\w.-]+)/) || [])[1]?.toLowerCase() || '';
+  const notAProduct = NON_PRODUCT_DOMAINS.some((d) => senderDomain === d || senderDomain.endsWith('.' + d)) || NON_PRODUCT_SUBJECT.test(subject);
+  const nonPurchase = NON_PURCHASE_RE.test(subject) || (notAProduct && doc.source !== 'upload');
 
   let docType = null;
   for (const [t, re] of TYPE_RULES) {
@@ -283,7 +302,14 @@ export function readDocument(doc) {
       break;
     }
   }
-  const items = mergeItems([subjectItems, itemsFromLines(body)]).map((it) => ({ ...it, category: guessCategory(it.name) }));
+  // In an email whose subject names the product, body lines only fill in the price: the body of a
+  // shipping or delivery email is full of tracking and status lines that look like items.
+  let lineItems = itemsFromLines(body);
+  if (subjectItems.length && docType !== 'tax_invoice') {
+    const sk = itemKey(subjectItems[0].name).slice(0, 16);
+    lineItems = lineItems.filter((li) => { const k = itemKey(li.name); return k.startsWith(sk) || sk.startsWith(k.slice(0, 16)); });
+  }
+  const items = mergeItems([subjectItems, lineItems]).map((it) => ({ ...it, category: guessCategory(it.name) }));
 
   const totalM = all.match(new RegExp(`(?:grand total|order total|total amount|amount paid|invoice (?:value|total)|total)\\s*[:\\-]?\\s*${PRICE_SRC}`, 'i'));
   const warrantyMonths = warrantyMonthsFrom(all);

@@ -145,7 +145,7 @@ function viewFind() {
   }).join('');
   const found = fold('find-found', 'What was found', `${purchases.length} purchase email${purchases.length === 1 ? '' : 's'} and bills, ${docs.length - purchases.length} skipped`, '',
     docs.length ? `<div class="lrows one" style="--cols:minmax(0,1fr) 100px 110px 120px"><div><div class="lrow h"><span>Email or file</span><span class="r">Date</span><span>Read as</span><span></span></div>${docRows}</div></div>
-      <div class="foldfoot"><span>Emails are matched by shop and order number, so an order, its invoice and its delivery become one product.</span><a class="btn sm" href="#confirm">Confirm warranties</a></div>`
+      <div class="foldfoot"><span>Emails are matched by shop and order number, so an order, its invoice and its delivery become one product.</span><span class="inlineactions" style="margin:0">${state.settings.lastScan ? '<button class="btn light sm" data-act="reread">Read saved emails again</button><button class="btn light sm" data-act="rescan-all">Read all of Gmail again</button>' : ''}<a class="btn sm" href="#confirm">Confirm warranties</a></span></div>`
       : '<p class="empty">Nothing yet.</p>', docs.length > 0);
 
   return `<div class="intro"><div><h1>Find your bills</h1><p class="sub">Look through Gmail for order and invoice emails, or add bills yourself. Products found here go to Confirm, where you set each warranty.</p></div></div>
@@ -337,6 +337,9 @@ const actions = {
       let found = 0, read = 0;
       for await (const msg of scan({ days: state.settings.scanDays, skip, onProgress: (d, t) => { progress.textContent = t ? `Reading ${d} of ${t} emails… ${found} purchase${found === 1 ? '' : 's'} so far` : 'No new shop emails since last time.'; } })) {
         read++;
+        // Keep the email text in this browser so it can be read again later without Gmail.
+        await files.put({ id: `${msg.id}:text`, name: 'email.json', type: 'application/json', docId: msg.id,
+          blob: new Blob([JSON.stringify({ from: msg.from, subject: msg.subject, date: msg.date, text: msg.text })], { type: 'application/json' }) });
         const doc = readDocument(msg);
         const rec = { ...doc, gmailId: msg.gmailId, fileIds: [] };
         if (doc.isPurchase) {
@@ -363,6 +366,30 @@ const actions = {
     } finally {
       if (btn) btn.disabled = false;
     }
+  },
+  // Re-run the rules on emails already saved in this browser (after the rules improve).
+  async reread() {
+    let n = 0;
+    for (const d of Object.values(state.docs)) {
+      if (!d.gmailId) continue;
+      const rec = await files.get(`${d.id}:text`);
+      if (!rec) continue;
+      const msg = JSON.parse(await rec.blob.text());
+      const doc = readDocument({ id: d.id, ...msg });
+      state.docs[d.id] = { ...doc, gmailId: d.gmailId, fileIds: d.fileIds || [], locked: d.locked };
+      if (!doc.isPurchase) delete state.docs[d.id].items;
+      n++;
+    }
+    persist(n ? `Read ${n} saved emails again.` : 'No saved emails to read again. Use "Read all of Gmail again".');
+    render();
+  },
+  // Forget what was read from Gmail (your confirmations stay) and read it all again.
+  'rescan-all'(btn) {
+    for (const id of Object.keys(state.docs)) if (state.docs[id].gmailId) delete state.docs[id];
+    state.settings.lastScan = null;
+    saveState(state);
+    render();
+    actions.scan($('[data-act="scan"]') || btn);
   },
   confirm(btn) {
     const id = btn.dataset.id;
